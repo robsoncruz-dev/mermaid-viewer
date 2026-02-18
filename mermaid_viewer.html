@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mermaid Viewer — Visualizador de Diagramas</title>
+  <meta name="description"
+    content="Visualizador Mermaid local, leve e offline-ready. Cole seu código Mermaid e veja o diagrama renderizado instantaneamente.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <style>
+    /* ═══════════════════════════════════════════════
+       CSS Custom Properties — Theme System
+       ═══════════════════════════════════════════════ */
+    :root {
+      --transition-speed: 0.3s;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-mono: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0f0f1a;
+      --bg-secondary: #1a1a2e;
+      --bg-panel: #16213e;
+      --bg-editor: #0d1117;
+      --bg-hover: #1f2940;
+      --border-color: #2a2a4a;
+      --border-glow: #7c3aed44;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #7c3aed;
+      --accent-hover: #8b5cf6;
+      --accent-glow: #7c3aed33;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --gradient-start: #7c3aed;
+      --gradient-end: #06b6d4;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.5);
+      --mermaid-theme: dark;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-editor: #fafbfc;
+      --bg-hover: #e2e8f0;
+      --border-color: #e2e8f0;
+      --border-glow: #7c3aed22;
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --accent-glow: #7c3aed1a;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --gradient-start: #7c3aed;
+      --gradient-end: #0891b2;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.12);
+      --mermaid-theme: default;
+    }
+
+    /* ═══════════════════════════════════════════════
+       Reset & Base
+       ═══════════════════════════════════════════════ */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      transition: background var(--transition-speed), color var(--transition-speed);
+    }
+
+    /* ═══════════════════════════════════════════════
+       App Layout
+       ═══════════════════════════════════════════════ */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+      transition: background var(--transition-speed), border-color var(--transition-speed);
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .header-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ─── Buttons ─── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-speed);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: var(--danger);
+    }
+
+    .btn-icon {
+      padding: 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn .icon {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    /* ─── Theme Toggle ─── */
+    .theme-toggle {
+      position: relative;
+      width: 52px;
+      height: 28px;
+      border-radius: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: all var(--transition-speed);
+      flex-shrink: 0;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+    }
+
+    .theme-toggle-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      transition: transform var(--transition-speed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+
+    [data-theme="light"] .theme-toggle-knob {
+      transform: translateX(24px);
+    }
+
+    /* ─── Main Content ─── */
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ─── Panels ─── */
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background var(--transition-speed), border-color var(--transition-speed);
+    }
+
+    .panel-editor {
+      border-right: 1px solid var(--border-color);
+      max-width: 50%;
+      min-width: 0;
+      transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        padding 0.35s ease;
+      overflow: hidden;
+    }
+
+    .panel-editor.collapsed {
+      max-width: 0;
+      opacity: 0;
+      border-right: none;
+      pointer-events: none;
+    }
+
+    /* ─── Editor Toggle Button ─── */
+    .editor-toggle {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      width: 24px;
+      height: 56px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-left: none;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      transition: all var(--transition-speed);
+    }
+
+    .editor-toggle:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      width: 32px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+      transition: background var(--transition-speed), border-color var(--transition-speed);
+    }
+
+    .panel-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .panel-label .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .panel-actions .btn {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+
+    /* ─── Editor ─── */
+    .editor-wrapper {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .editor {
+      width: 100%;
+      height: 100%;
+      padding: 20px;
+      background: var(--bg-editor);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.7;
+      border: none;
+      outline: none;
+      resize: none;
+      tab-size: 2;
+      transition: background var(--transition-speed), color var(--transition-speed);
+    }
+
+    .editor::placeholder {
+      color: var(--text-muted);
+    }
+
+    .editor:focus {
+      box-shadow: inset 0 0 0 2px var(--border-glow);
+    }
+
+    /* ─── Preview ─── */
+    .preview-wrapper {
+      flex: 1;
+      overflow: auto;
+      background: var(--bg-panel);
+      transition: background var(--transition-speed);
+    }
+
+    .preview {
+      padding: 24px;
+      min-height: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .preview svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .preview-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      color: var(--text-muted);
+      gap: 12px;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .preview-empty-icon {
+      font-size: 3rem;
+      opacity: 0.4;
+    }
+
+    .preview-empty-text {
+      font-size: 0.9rem;
+      max-width: 260px;
+      line-height: 1.5;
+    }
+
+    .preview-error {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 16px;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: var(--radius-sm);
+      color: var(--danger);
+      font-size: 0.82rem;
+      max-width: 100%;
+    }
+
+    .preview-error-title {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-error pre {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      opacity: 0.8;
+    }
+
+    /* ─── Status Bar ─── */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 20px;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: background var(--transition-speed), border-color var(--transition-speed);
+    }
+
+    .statusbar-left,
+    .statusbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      transition: background 0.2s;
+    }
+
+    .status-dot.error {
+      background: var(--danger);
+    }
+
+    .status-dot.waiting {
+      background: var(--warning);
+    }
+
+    /* ─── Toast Notification ─── */
+    .toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      padding: 10px 20px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 768px) {
+      .main {
+        flex-direction: column;
+      }
+
+      .panel-editor {
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        max-width: 100%;
+        max-height: 45vh;
+        transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+          opacity 0.25s ease;
+      }
+
+      .panel-editor.collapsed {
+        max-height: 0;
+        max-width: 100%;
+        border-bottom: none;
+      }
+
+      .editor-toggle {
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 56px;
+        height: 24px;
+        border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+        border: 1px solid var(--border-color);
+        border-top: none;
+      }
+
+      .editor-toggle:hover {
+        height: 32px;
+        width: 56px;
+      }
+
+      .header {
+        padding: 10px 16px;
+      }
+
+      .header-subtitle {
+        display: none;
+      }
+
+      .btn span.btn-label {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .header-title {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app">
+    <!-- ═══ Header ═══ -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="header-logo">🔷</div>
+        <div>
+          <div class="header-title">Mermaid Viewer</div>
+          <div class="header-subtitle">Visualizador de Diagramas</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="handleExportSVG()" title="Exportar como SVG">
+          <span class="icon">📥</span>
+          <span class="btn-label">SVG</span>
+        </button>
+        <div class="theme-toggle" onclick="toggleTheme()" title="Alternar tema">
+          <div class="theme-toggle-knob">🌙</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ═══ Main Content ═══ -->
+    <main class="main">
+      <!-- Editor Panel -->
+      <div id="editorPanel" class="panel panel-editor">
+        <div class="panel-header">
+          <div class="panel-label">
+            <span class="dot"></span>
+            Editor
+          </div>
+          <div class="panel-actions">
+            <button class="btn" onclick="handlePaste()" title="Colar da área de transferência">
+              <span class="icon">📋</span> Colar
+            </button>
+            <button class="btn btn-danger" onclick="handleClear()" title="Limpar editor">
+              <span class="icon">🗑️</span> Limpar
+            </button>
+          </div>
+        </div>
+        <div class="editor-wrapper">
+          <textarea id="editor" class="editor" placeholder="Cole ou digite seu código Mermaid aqui..."
+            spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <!-- Preview Panel -->
+      <div class="panel panel-preview" style="position: relative;">
+        <!-- Toggle Editor Button -->
+        <button id="editorToggle" class="editor-toggle" onclick="toggleEditor()" title="Abrir/fechar editor (Ctrl+E)">
+          ◀
+        </button>
+        <div class="panel-header">
+          <div class="panel-label">
+            <span class="dot"></span>
+            Preview
+          </div>
+          <div class="panel-actions">
+            <button class="btn" onclick="handleZoomReset()" title="Resetar zoom">
+              <span class="icon">🔍</span> Reset
+            </button>
+          </div>
+        </div>
+        <div class="preview-wrapper">
+          <div id="preview" class="preview">
+            <div class="preview-empty">
+              <div class="preview-empty-icon">📊</div>
+              <div class="preview-empty-text">
+                Digite ou cole código Mermaid no editor para visualizar o diagrama
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ═══ Status Bar ═══ -->
+    <footer class="statusbar">
+      <div class="statusbar-left">
+        <div class="status-indicator">
+          <div id="statusDot" class="status-dot"></div>
+          <span id="statusText">Pronto</span>
+        </div>
+      </div>
+      <div class="statusbar-right">
+        <span id="charCount">0 caracteres</span>
+        <span>Mermaid.js</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Mermaid.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+
+  <script>
+    // ═══════════════════════════════════════════════
+    // State & Config
+    // ═══════════════════════════════════════════════
+    let debounceTimer = null;
+    let renderCount = 0;
+    const DEBOUNCE_DELAY = 500;
+
+    const EXAMPLE_CODE = `graph TD
+    A[📄 Início] --> B{Decisão?}
+    B -->|Sim| C[✅ Ação A]
+    B -->|Não| D[❌ Ação B]
+    C --> E[🎯 Resultado]
+    D --> E
+    E --> F[🏁 Fim]
+
+    style A fill:#7c3aed,stroke:#7c3aed,color:#fff
+    style E fill:#06b6d4,stroke:#06b6d4,color:#fff
+    style F fill:#10b981,stroke:#10b981,color:#fff`;
+
+    // ═══════════════════════════════════════════════
+    // DOM Elements
+    // ═══════════════════════════════════════════════
+    const editorEl = document.getElementById('editor');
+    const previewEl = document.getElementById('preview');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const charCount = document.getElementById('charCount');
+    const toastEl = document.getElementById('toast');
+
+    // ═══════════════════════════════════════════════
+    // Mermaid Init
+    // ═══════════════════════════════════════════════
+    function initMermaid() {
+      const theme = document.documentElement.getAttribute('data-theme');
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: theme === 'dark' ? 'dark' : 'default',
+        securityLevel: 'loose',
+        fontFamily: 'Inter, sans-serif',
+        logLevel: 'error',
+      });
+    }
+
+    // ═══════════════════════════════════════════════
+    // Render
+    // ═══════════════════════════════════════════════
+    async function renderDiagram(code) {
+      if (!code.trim()) {
+        previewEl.innerHTML = `
+          <div class="preview-empty">
+            <div class="preview-empty-icon">📊</div>
+            <div class="preview-empty-text">
+              Digite ou cole código Mermaid no editor para visualizar o diagrama
+            </div>
+          </div>`;
+        setStatus('waiting', 'Aguardando código...');
+        return;
+      }
+
+      setStatus('waiting', 'Renderizando...');
+
+      try {
+        renderCount++;
+        const id = `mermaid-diagram-${renderCount}`;
+        const { svg } = await mermaid.render(id, code.trim());
+        previewEl.innerHTML = svg;
+        setStatus('ok', 'Diagrama renderizado');
+      } catch (err) {
+        previewEl.innerHTML = `
+          <div class="preview-error">
+            <div class="preview-error-title">⚠️ Erro na sintaxe Mermaid</div>
+            <pre>${escapeHtml(err.message || String(err))}</pre>
+          </div>`;
+        setStatus('error', 'Erro de sintaxe');
+        // Clean up any leftover error containers mermaid might create
+        const errContainer = document.getElementById(`dmermaid-diagram-${renderCount}`);
+        if (errContainer) errContainer.remove();
+      }
+    }
+
+    // ═══════════════════════════════════════════════
+    // Live Preview (debounced)
+    // ═══════════════════════════════════════════════
+    editorEl.addEventListener('input', () => {
+      updateCharCount();
+      clearTimeout(debounceTimer);
+      setStatus('waiting', 'Digitando...');
+      debounceTimer = setTimeout(() => {
+        renderDiagram(editorEl.value);
+      }, DEBOUNCE_DELAY);
+    });
+
+    // Tab key support in textarea
+    editorEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editorEl.selectionStart;
+        const end = editorEl.selectionEnd;
+        editorEl.value = editorEl.value.substring(0, start) + '  ' + editorEl.value.substring(end);
+        editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+        editorEl.dispatchEvent(new Event('input'));
+      }
+    });
+
+    // ═══════════════════════════════════════════════
+    // Actions
+    // ═══════════════════════════════════════════════
+    async function handlePaste() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          editorEl.value = text;
+          updateCharCount();
+          renderDiagram(text);
+          showToast('📋 Código colado da área de transferência');
+        } else {
+          showToast('⚠️ Área de transferência vazia');
+        }
+      } catch (err) {
+        showToast('⚠️ Permissão de clipboard negada');
+        console.error('Clipboard error:', err);
+      }
+    }
+
+    function handleClear() {
+      editorEl.value = '';
+      updateCharCount();
+      renderDiagram('');
+      editorEl.focus();
+      showToast('🗑️ Editor limpo');
+    }
+
+    function handleExportSVG() {
+      const svg = previewEl.querySelector('svg');
+      if (!svg) {
+        showToast('⚠️ Nenhum diagrama para exportar');
+        return;
+      }
+
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'mermaid-diagram.svg';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('📥 SVG exportado com sucesso');
+    }
+
+    function handleZoomReset() {
+      const svg = previewEl.querySelector('svg');
+      if (svg) {
+        svg.style.transform = 'none';
+        svg.style.width = '';
+        svg.style.maxWidth = '100%';
+      }
+    }
+
+    // ═══════════════════════════════════════════════
+    // Theme
+    // ═══════════════════════════════════════════════
+    function toggleTheme() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+
+      const knob = document.querySelector('.theme-toggle-knob');
+      knob.textContent = next === 'dark' ? '🌙' : '☀️';
+
+      localStorage.setItem('mermaid-viewer-theme', next);
+
+      // Re-initialize and re-render with new theme
+      initMermaid();
+      renderDiagram(editorEl.value);
+
+      showToast(next === 'dark' ? '🌙 Tema escuro' : '☀️ Tema claro');
+    }
+
+    function loadSavedTheme() {
+      const saved = localStorage.getItem('mermaid-viewer-theme');
+      if (saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+        const knob = document.querySelector('.theme-toggle-knob');
+        knob.textContent = saved === 'dark' ? '🌙' : '☀️';
+      }
+    }
+
+    // ═══════════════════════════════════════════════
+    // Editor Toggle
+    // ═══════════════════════════════════════════════
+    const editorPanel = document.getElementById('editorPanel');
+    const editorToggleBtn = document.getElementById('editorToggle');
+    let editorVisible = true;
+
+    function toggleEditor() {
+      editorVisible = !editorVisible;
+      editorPanel.classList.toggle('collapsed', !editorVisible);
+      editorToggleBtn.textContent = editorVisible ? '◀' : '▶';
+      editorToggleBtn.title = editorVisible
+        ? 'Fechar editor (Ctrl+E)'
+        : 'Abrir editor (Ctrl+E)';
+      localStorage.setItem('mermaid-viewer-editor', editorVisible ? 'open' : 'closed');
+    }
+
+    function loadEditorState() {
+      const saved = localStorage.getItem('mermaid-viewer-editor');
+      if (saved === 'closed') {
+        editorVisible = false;
+        editorPanel.classList.add('collapsed');
+        editorToggleBtn.textContent = '▶';
+        editorToggleBtn.title = 'Abrir editor (Ctrl+E)';
+      }
+    }
+
+    // Keyboard shortcut: Ctrl+E
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'e') {
+        e.preventDefault();
+        toggleEditor();
+      }
+    });
+
+    // ═══════════════════════════════════════════════
+    // Helpers
+    // ═══════════════════════════════════════════════
+    function setStatus(type, text) {
+      statusDot.className = 'status-dot';
+      if (type === 'error') statusDot.classList.add('error');
+      if (type === 'waiting') statusDot.classList.add('waiting');
+      statusText.textContent = text;
+    }
+
+    function updateCharCount() {
+      const count = editorEl.value.length;
+      charCount.textContent = `${count} caractere${count !== 1 ? 's' : ''}`;
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2500);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ═══════════════════════════════════════════════
+    // Init
+    // ═══════════════════════════════════════════════
+    loadSavedTheme();
+    loadEditorState();
+    initMermaid();
+
+    // Load example on start
+    editorEl.value = EXAMPLE_CODE;
+    updateCharCount();
+    renderDiagram(EXAMPLE_CODE);
+  </script>
+
+</body>
+
+</html>
