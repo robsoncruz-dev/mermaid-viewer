@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mermaid Viewer — apresentação</title>
+<style>
+  @page{ size:A4; margin:15mm 14mm; }
+  :root{
+    --bg:#f5f8f8; --paper:#fff; --ink:#1d2b2a; --dim:#5f736f; --line:#d5e2df;
+    --teal:#2a9d8f; --rose:#c94f7c; --deep:#1f6f64; --ok:#2a9d8f; --warn:#c07a1e;
+    --sans:"DejaVu Sans","Segoe UI",system-ui,sans-serif; --mono:"DejaVu Sans Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{ background:var(--bg); color:var(--ink); font:14px/1.6 var(--sans); padding:22px;
+    background-image:radial-gradient(var(--line) 1.1px, transparent 1.1px); background-size:20px 20px; }
+  .canvas{ max-width:196mm; margin:0 auto; background:var(--paper); border:1px solid var(--line);
+    border-radius:14px; box-shadow:0 3px 16px #1f6f6415; overflow:hidden }
+  .head{ padding:24px 30px 18px; border-bottom:1px solid var(--line);
+    background:linear-gradient(120deg,#eafaf6,#fdeef3) }
+  .head h1{ font-size:29px; letter-spacing:-.5px; color:var(--deep) }
+  .head h1 b{ color:var(--rose); font-weight:700 }
+  .head .tag{ color:var(--dim); font-size:14px; margin-top:5px; max-width:66ch }
+  .head .badges{ margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; font-size:11.5px }
+  .head .badges span{ background:#fff; border:1px solid var(--line); border-radius:20px; padding:3px 11px; color:var(--deep) }
+  .in{ padding:22px 30px 26px }
+  h2{ font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--teal); margin:22px 0 12px }
+  p{ margin:0 0 11px; max-width:66ch } .dim{color:var(--dim)} b{color:#12201e}
+  /* fluxo de nós — a cara do mermaid */
+  .flow{ display:flex; align-items:center; gap:0; flex-wrap:wrap; margin:4px 0 6px }
+  .node{ border:2px solid var(--teal); background:#eafaf6; color:var(--deep); font-weight:700;
+    font-size:13px; padding:11px 15px; border-radius:10px; text-align:center; min-width:120px }
+  .node.alt{ border-color:var(--rose); background:#fdeef3; color:#a03962 }
+  .arrow{ color:var(--teal); font-size:20px; padding:0 8px; font-weight:700 }
+  .feat{ display:grid; grid-template-columns:1fr 1fr; gap:8px 22px }
+  .feat div{ font-size:13.5px; padding-left:20px; position:relative }
+  .feat div::before{ content:"◆"; position:absolute; left:0; top:1px; color:var(--teal); font-size:10px }
+  kbd{ background:#eef4f3; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-family:var(--mono); font-size:12px; color:var(--deep) }
+  code{ font-family:var(--mono); background:#eef4f3; color:var(--deep); padding:0 4px; border-radius:3px; font-size:12.5px }
+  .eval{ border:1.5px solid var(--warn); border-radius:10px; background:#fdf6ec; padding:14px 17px; margin:6px 0 }
+  .eval h3{ font-size:13px; color:var(--warn); margin-bottom:6px; letter-spacing:.3px }
+  .eval p{ font-size:13px; color:#6b4d1e; margin-bottom:6px }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:0 26px }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; margin-top:4px }
+  td,th{ border:1px solid var(--line); padding:6px 9px; text-align:left }
+  th{ background:#eef4f3; color:var(--deep); font-size:10.5px; text-transform:uppercase; letter-spacing:.5px }
+  footer{ padding:13px 30px; border-top:1px solid var(--line); color:var(--dim); font-size:11px }
+  @media print{ body{ background:#fff; background-image:none; padding:0 } .canvas{ box-shadow:none } .head{ -webkit-print-color-adjust:exact; print-color-adjust:exact } }
+  h1,h2,h3{break-after:avoid} .node,table,tr,.eval{break-inside:avoid}
+</style></head>
+<body>
+<a class="zen-dashbtn" href="http://10.10.0.1:8100/" style="position:fixed;top:10px;left:10px;z-index:99999;font:600 12.5px/1 system-ui,sans-serif;text-decoration:none;color:#fff;background:rgba(30,30,30,.85);padding:7px 13px;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,.28)">← Dashboard</a>
+<style>@media print{.zen-dashbtn{display:none!important}}</style>
+
+<div class="canvas">
+  <div class="head">
+    <h1>Mermaid <b>Viewer</b></h1>
+    <div class="tag">Visualizador de diagramas Mermaid num único arquivo HTML: cola o código, vê o diagrama renderizado na hora, ajusta o zoom e exporta. Sem instalar nada, sem conta, sem servidor.</div>
+    <div class="badges"><span>HTML único (967 linhas)</span><span>Mermaid v11</span><span>JS puro</span><span>público · MIT-style</span><span>concluído</span></div>
+  </div>
+  <div class="in">
+    <p>Uma ferramenta pequena e direta: abrir o arquivo no navegador já é usar. Útil para desenhar e conferir fluxogramas, sequências e diagramas de arquitetura — inclusive os que entram nos documentos do Zen (§Documentos).</p>
+
+    <h2>Como se usa (o fluxo)</h2>
+    <div class="flow">
+      <div class="node">Cola o código<br><span style="font-weight:400;font-size:11px">Mermaid</span></div>
+      <span class="arrow">→</span>
+      <div class="node">Renderiza<br><span style="font-weight:400;font-size:11px">ao vivo</span></div>
+      <span class="arrow">→</span>
+      <div class="node">Zoom / pan<br><span style="font-weight:400;font-size:11px">ajusta</span></div>
+      <span class="arrow">→</span>
+      <div class="node alt">Exporta SVG<br><span style="font-weight:400;font-size:11px">salva</span></div>
+    </div>
+
+    <h2>Recursos</h2>
+    <div class="feat">
+      <div>Editor com abre/fecha (<kbd>Ctrl+E</kbd>)</div>
+      <div>Colar da área de transferência</div>
+      <div>Render ao vivo enquanto digita</div>
+      <div>Zoom com reset</div>
+      <div>Exportar o diagrama como <b>SVG</b></div>
+      <div>Tema claro/escuro (persistido)</div>
+    </div>
+
+    <h2>Avaliação honesta</h2>
+    <div class="eval">
+      <h3>⚠ O rótulo "offline-ready" ainda não se cumpre</h3>
+      <p>O <code>&lt;meta&gt;</code> diz "offline-ready", mas o app carrega o <b>Mermaid v11</b> de <code>cdn.jsdelivr.net</code> e as fontes (Inter, Fira Code) do <b>Google Fonts</b>. Sem internet (ou sem cache do navegador), o diagrama não renderiza. Então hoje é <b>local (arquivo único), mas não offline de verdade</b>.</p>
+      <p><b>Para fechar essa lacuna:</b> embutir <code>mermaid.min.js</code> e as fontes no próprio HTML (ou apontar para cópias locais). Aí o "offline-ready" passa a ser verdade — e some a dependência de terceiros (alinha com a soberania de dados, DRS-04).</p>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h2>Stack</h2>
+        <table>
+          <tr><th>Camada</th><th>Escolha</th></tr>
+          <tr><td>Formato</td><td>1 arquivo <code>mermaid_viewer.html</code></td></tr>
+          <tr><td>Motor</td><td>Mermaid v11 (CDN)</td></tr>
+          <tr><td>Lógica</td><td>JavaScript puro</td></tr>
+          <tr><td>Estado</td><td>localStorage (tema)</td></tr>
+        </table>
+      </div>
+      <div>
+        <h2>Estado</h2>
+        <p style="font-size:13px">Ferramenta <b>concluída e em uso</b> — faz o que promete (menos o offline). Repo público <code>robsoncruz-dev/mermaid-viewer</code>, 1 commit (2026-02-18).</p>
+        <p style="font-size:13px" class="dim">Próximo passo, se reabrir: tornar realmente offline (embutir libs/fontes).</p>
+      </div>
+    </div>
+  </div>
+  <footer>Mermaid Viewer · apresentação v1 · gerado #C0183 (2026-07-25) · avaliação do código-fonte (967 linhas). Versão viva via zen-doc-version.sh (§Documentos 12). Abrir a ferramenta: o botão "abrir ferramenta" no card do dashboard.</footer>
+</div>
+</body></html>
